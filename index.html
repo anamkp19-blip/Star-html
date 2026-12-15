@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Star Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & Fredoka -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome for crisp UI icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Fredoka', 'sans-serif'],
+                    },
+                    colors: {
+                        pistachio: {
+                            50: '#f5faef',
+                            100: '#e6f3d8',
+                            200: '#cfe8b4',
+                            300: '#b1d888',
+                            500: '#65a30d',
+                            600: '#4d7c0f',
+                            700: '#3f6212',
+                        }
+                    },
+                    animation: {
+                        'pop': 'pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275)',
+                        'fade-in': 'fadeIn 0.25s ease-out',
+                    },
+                    keyframes: {
+                        pop: {
+                            '0%': { transform: 'scale(1)' },
+                            '50%': { transform: 'scale(1.18)' },
+                            '100%': { transform: 'scale(1)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(6px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Soft pistachio light-green background */
+        body {
+            background-color: #e6f3d8;
+            background-image: radial-gradient(#bddc9e 0.9px, transparent 0.9px);
+            background-size: 24px 24px;
+        }
+        .star-svg {
+            transition: transform 0.2s ease;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Header -->
+    <header class="bg-white/85 backdrop-blur-md border-b border-pistachio-200 sticky top-0 z-30 shadow-xs">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-500 flex items-center justify-center text-white shadow-md shadow-amber-200/70">
+                    <i class="fa-solid fa-star text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-display text-2xl font-bold text-slate-900 tracking-tight">Star Portal</h1>
+                    <p class="text-xs sm:text-sm text-pistachio-700 font-medium flex flex-wrap items-center gap-2">
+                        <span>Add names, click a student, and record quarter, half, or full stars</span>
+                        <span id="sync-badge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-pistachio-100 text-pistachio-700 border border-pistachio-200">
+                            <i class="fa-solid fa-circle-check text-[10px]"></i>
+                            <span>Saved</span>
+                        </span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Summary & Actions -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="bg-pistachio-100 border border-pistachio-200 px-3.5 py-2 rounded-xl flex items-center gap-2">
+                    <i class="fa-solid fa-users text-pistachio-700 text-sm"></i>
+                    <span class="text-xs font-semibold text-pistachio-700"><span id="stat-students">0</span> Students</span>
+                </div>
+                <div class="bg-amber-50 border border-amber-200 px-3.5 py-2 rounded-xl flex items-center gap-2">
+                    <i class="fa-solid fa-star text-amber-500 text-sm"></i>
+                    <span class="text-xs font-semibold text-amber-900"><span id="stat-total-stars">0</span> Total Stars</span>
+                </div>
+
+                <button onclick="exportCSV()" title="Export star history to CSV" class="px-3 py-2 text-xs font-semibold text-slate-700 bg-white hover:bg-pistachio-50 border border-pistachio-200 rounded-xl shadow-2xs transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-download text-pistachio-600"></i>
+                    <span>Export</span>
+                </button>
+                <button onclick="openResetModal()" title="Reset Stars or Roster" class="px-3 py-2 text-xs font-semibold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200/70 rounded-xl transition flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Two-Column Step-by-Step Workspace -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <!-- LEFT COLUMN: Step 1 (Add Names) & Step 2 (Click a Name) -->
+            <div class="lg:col-span-5 space-y-6">
+                
+                <!-- Step 1: Add Student Names -->
+                <section class="bg-white/95 rounded-3xl p-5 sm:p-6 border border-pistachio-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="font-display text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-pistachio-100 text-pistachio-700 flex items-center justify-center text-xs font-bold">1</span>
+                            Add Student Names
+                        </h2>
+                        <div class="inline-flex rounded-xl bg-pistachio-50 p-1 text-xs font-semibold border border-pistachio-200/70">
+                            <button id="tab-single" onclick="setAddMode('single')" class="px-2.5 py-1 rounded-lg bg-white text-slate-800 shadow-2xs transition cursor-pointer">Single</button>
+                            <button id="tab-bulk" onclick="setAddMode('bulk')" class="px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 transition cursor-pointer">Bulk List</button>
+                        </div>
+                    </div>
+
+                    <!-- Single Name Form -->
+                    <form id="single-add-form" onsubmit="handleSingleAdd(event)" class="space-y-3">
+                        <div class="flex gap-2">
+                            <input type="text" id="single-student-input" placeholder="Enter student name..." required
+                                class="flex-1 px-4 py-3 bg-pistachio-50/60 border border-pistachio-200 rounded-2xl text-sm focus:bg-white focus:border-pistachio-500 focus:ring-2 focus:ring-pistachio-200 outline-none transition">
+                            <button type="submit" class="px-5 py-3 bg-pistachio-600 hover:bg-pistachio-700 active:scale-95 text-white font-semibold text-sm rounded-2xl shadow-sm transition cursor-pointer">
+                                Add
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Bulk Name Form -->
+                    <form id="bulk-add-form" onsubmit="handleBulkAdd(event)" class="space-y-2.5 hidden">
+                        <textarea id="bulk-student-input" rows="2" placeholder="Enter names separated by commas or new lines..." required
+                            class="w-full px-3.5 py-2.5 bg-pistachio-50/60 border border-pistachio-200 rounded-2xl text-sm focus:bg-white focus:border-pistachio-500 focus:ring-2 focus:ring-pistachio-200 outline-none transition resize-none"></textarea>
+                        <button type="submit" class="w-full py-2.5 bg-pistachio-600 hover:bg-pistachio-700 active:scale-95 text-white font-semibold text-sm rounded-2xl shadow-sm transition cursor-pointer">
+                            Add All Names
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Step 2: Student Names List (Click any name to select) -->
+                <section class="bg-white/95 rounded-3xl p-5 sm:p-6 border border-pistachio-200 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="font-display text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <span class="w-7 h-7 rounded-lg bg-pistachio-100 text-pistachio-700 flex items-center justify-center text-xs font-bold">2</span>
+                            Click a Student's Name
+                        </h2>
+                        <span class="text-xs text-slate-400 font-medium" id="roster-count-hint">0 names</span>
+                    </div>
+
+                    <!-- Search Bar (shows when there are 4+ students) -->
+                    <div id="search-wrapper" class="relative mb-3 hidden">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                        <input type="text" id="search-input" oninput="renderStudentList()" placeholder="Filter names..."
+                            class="w-full pl-9 pr-8 py-2 bg-pistachio-50/50 border border-pistachio-200 rounded-xl text-xs focus:bg-white focus:border-pistachio-500 outline-none transition">
+                    </div>
+
+                    <!-- Clickable Student Names List -->
+                    <div id="student-names-list" class="space-y-2 max-h-[420px] overflow-y-auto pr-1">
+                        <!-- Student buttons rendered dynamically -->
+                    </div>
+
+                    <!-- Empty State for Names List -->
+                    <div id="empty-names-state" class="text-center py-8 px-4 border border-dashed border-pistachio-200 rounded-2xl bg-pistachio-50/40">
+                        <i class="fa-solid fa-user-plus text-2xl text-pistachio-500 mb-2"></i>
+                        <p class="text-sm font-semibold text-slate-700">No names added yet</p>
+                        <p class="text-xs text-slate-500 mt-1">Add a student name above, then click on their name here.</p>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN: Selected Student Panel -->
+            <div class="lg:col-span-7">
+                
+                <!-- Placeholder when no student is clicked yet -->
+                <div id="no-selection-panel" class="bg-white/95 rounded-3xl p-10 sm:p-14 border border-pistachio-200 shadow-sm text-center">
+                    <div class="w-16 h-16 rounded-2xl bg-pistachio-100 text-pistachio-600 flex items-center justify-center mx-auto mb-4 text-2xl">
+                        <i class="fa-solid fa-hand-pointer"></i>
+                    </div>
+                    <h2 class="font-display text-xl font-bold text-slate-800 mb-2">Select a Student Name</h2>
+                    <p class="text-sm text-slate-500 max-w-sm mx-auto leading-relaxed">
+                        Click on any student's name from the list on the left to open their star portal, click <strong>Add Stars</strong>, and record quarter, half, or full stars with the date.
+                    </p>
+                </div>
+
+                <!-- Active Student Portal (shown after clicking a student's name) -->
+                <div id="active-student-panel" class="hidden space-y-6 animate-fade-in">
+                    
+                    <!-- Student Profile & Add Stars Card -->
+                    <section class="bg-white/95 rounded-3xl p-6 sm:p-7 border border-pistachio-200 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-pistachio-100">
+                            <div class="flex items-center gap-3.5">
+                                <div id="active-avatar" class="w-13 h-13 rounded-2xl bg-pistachio-100 text-pistachio-700 font-display font-bold text-lg flex items-center justify-center shrink-0 px-3.5 py-3">
+                                    ST
+                                </div>
+                                <div>
+                                    <h2 id="active-student-name" class="font-display text-2xl font-bold text-slate-900">Student Name</h2>
+                                    <p id="active-student-summary" class="text-xs sm:text-sm font-semibold text-pistachio-700">0 stars earned yet</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-2 self-start sm:self-auto">
+                                <span id="active-stars-badge" class="px-3.5 py-1.5 rounded-2xl bg-amber-100 text-amber-900 border border-amber-200 font-display font-bold text-base">
+                                    0.0 ★
+                                </span>
+                                <button onclick="removeSelectedStudent()" title="Delete student" class="w-9 h-9 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 border border-slate-200/80 flex items-center justify-center transition cursor-pointer">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Visual Quarter-Precision Stars -->
+                        <div class="py-5">
+                            <div id="active-stars-visual" class="flex flex-wrap items-center gap-1.5 min-h-[36px]">
+                                <!-- SVG stars rendered dynamically -->
+                            </div>
+                        </div>
+
+                        <!-- Step 3: "Add Stars" Button -->
+                        <div class="pt-2">
+                            <button id="toggle-add-stars-btn" onclick="revealStarOptions()"
+                                class="w-full py-3.5 px-5 bg-pistachio-600 hover:bg-pistachio-700 active:scale-[0.99] text-white font-display font-semibold text-base rounded-2xl shadow-sm transition flex items-center justify-center gap-2.5 cursor-pointer">
+                                <i class="fa-solid fa-star text-amber-300"></i>
+                                <span>Add Stars</span>
+                            </button>
+
+                            <!-- Step 4: "+ quarter star", "+ half star", "+ full star" options -->
+                            <div id="star-options-box" class="hidden mt-4 p-4 rounded-2xl bg-pistachio-50 border border-pistachio-200 animate-fade-in">
+                                <p class="text-xs font-bold uppercase tracking-wider text-pistachio-700 mb-3 text-center">Choose Star Amount to Give</p>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                                    <button onclick="giveStarToActive(0.25, 'quarter star')"
+                                        class="py-3 px-4 rounded-xl bg-white hover:bg-amber-50 border-2 border-amber-200 hover:border-amber-400 text-amber-900 font-bold text-sm shadow-2xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
+                                        <i class="fa-solid fa-star-half-stroke text-amber-500"></i>
+                                        <span>+ quarter star</span>
+                                    </button>
+                                    <button onclick="giveStarToActive(0.5, 'half star')"
+                                        class="py-3 px-4 rounded-xl bg-white hover:bg-amber-50 border-2 border-amber-300 hover:border-amber-500 text-amber-900 font-bold text-sm shadow-2xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
+                                        <i class="fa-solid fa-star-half-stroke text-amber-500"></i>
+                                        <span>+ half star</span>
+                                    </button>
+                                    <button onclick="giveStarToActive(1.0, 'full star')"
+                                        class="py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 border-2 border-amber-500 text-slate-900 font-bold text-sm shadow-xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer">
+                                        <i class="fa-solid fa-star text-white"></i>
+                                        <span>+ full star</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Star History Log (Shows Date + Quarter, Half, or Full Star) -->
+                    <section class="bg-white/95 rounded-3xl p-6 sm:p-7 border border-pistachio-200 shadow-sm">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-display text-lg font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-regular fa-calendar-check text-pistachio-600"></i>
+                                <span>Star History & Dates</span>
+                            </h3>
+                            <span id="history-count-badge" class="text-xs font-semibold text-slate-500 bg-pistachio-50 px-2.5 py-1 rounded-lg border border-pistachio-200/70">0 entries</span>
+                        </div>
+
+                        <div id="star-history-list" class="space-y-2.5 max-h-[340px] overflow-y-auto pr-1">
+                            <!-- History items rendered dynamically -->
+                        </div>
+
+                        <div id="empty-history-state" class="text-center py-8 px-4 border border-dashed border-pistachio-200 rounded-2xl bg-pistachio-50/40">
+                            <p class="text-sm font-semibold text-slate-600">No stars recorded yet</p>
+                            <p class="text-xs text-slate-500 mt-1">Click <strong>Add Stars</strong> above to give a quarter star, half star, or full star.</p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Reset Confirmation Modal -->
+    <div id="reset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-pistachio-200">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+                <i class="fa-solid fa-triangle-exclamation text-xl"></i>
+            </div>
+            <h3 class="font-display text-xl font-bold text-slate-900 mb-1">Reset Portal Data?</h3>
+            <p class="text-sm text-slate-500 mb-6">Choose whether you want to reset all stars and dates back to 0 while keeping student names, or clear the entire list.</p>
+            <div class="space-y-2.5">
+                <button onclick="resetAllStars()" class="w-full py-2.5 px-4 bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm rounded-xl transition cursor-pointer">
+                    Reset All Stars & Dates to 0 (Keep Names)
+                </button>
+                <button onclick="clearEntireRoster()" class="w-full py-2.5 px-4 bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm rounded-xl transition cursor-pointer">
+                    Clear All Names & Stars
+                </button>
+                <button onclick="closeResetModal()" class="w-full py-2.5 px-4 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm rounded-xl transition cursor-pointer">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Application Logic with Persistent Storage -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const STORAGE_KEY = 'classroom_pistachio_star_portal_v2';
+
+        let students = [];
+        let selectedStudentId = null;
+        let showStarButtons = false;
+        let animateLastStar = false;
+
+        let db = null;
+        let currentUser = null;
+        let unsubscribeStudents = null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'star-portal-default';
+
+        function updateSyncBadge(statusText, isReady = true) {
+            const badge = document.getElementById('sync-badge');
+            if (!badge) return;
+            badge.innerHTML = isReady
+                ? '<i class="fa-solid fa-circle-check text-[10px] text-pistachio-600"></i><span>' + escapeHtml(statusText) + '</span>'
+                : '<i class="fa-solid fa-spinner fa-spin text-[10px]"></i><span>' + escapeHtml(statusText) + '</span>';
+        }
+
+        async function initPersistence() {
+            loadLocalFallback();
+            renderAll();
+
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const firebaseConfig = JSON.parse(__firebase_config);
+                    const app = initializeApp(firebaseConfig);
+                    const auth = getAuth(app);
+                    db = getFirestore(app);
+
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                        currentUser = cred.user;
+                    } else if (navigator.onLine) {
+                        const cred = await signInAnonymously(auth);
+                        currentUser = cred.user;
+                    }
+
+                    if (currentUser) {
+                        subscribeToSavedStudents();
+                        updateSyncBadge('Auto-Saved', true);
+                        return;
+                    }
+                }
+            } catch (err) {
+                db = null;
+                currentUser = null;
+            }
+
+            updateSyncBadge('Saved on Device', true);
+        }
+
+        function subscribeToSavedStudents() {
+            if (!db || !currentUser) return;
+            if (unsubscribeStudents) unsubscribeStudents();
+
+            const studentsCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'students');
+            unsubscribeStudents = onSnapshot(
+                studentsCol,
+                (snapshot) => {
+                    const cloudList = [];
+                    snapshot.forEach((docSnap) => {
+                        const data = docSnap.data();
+                        cloudList.push({
+                            id: docSnap.id,
+                            name: data.name || 'Unnamed',
+                            stars: typeof data.stars === 'number' ? data.stars : 0,
+                            history: Array.isArray(data.history) ? data.history : []
+                        });
+                    });
+
+                    if (cloudList.length === 0 && students.length > 0) {
+                        students.forEach(s => persistStudentRecord(s));
+                    } else {
+                        students = cloudList;
+                        saveLocalFallback();
+                    }
+
+                    renderAll();
+                    updateSyncBadge('Saved', true);
+                },
+                (error) => {
+                    console.error('Snapshot listener error:', error);
+                    updateSyncBadge('Saved on Device', true);
+                }
+            );
+        }
+
+        function loadLocalFallback() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        students = parsed.map(s => ({
+                            ...s,
+                            history: Array.isArray(s.history) ? s.history : []
+                        }));
+                    }
+                }
+            } catch (err) {
+                console.error('Local read error:', err);
+            }
+        }
+
+        function saveLocalFallback() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(students));
+            } catch (err) {
+                console.error('Local write error:', err);
+            }
+        }
+
+        async function persistStudentRecord(student) {
+            saveLocalFallback();
+            if (!db || !currentUser) return;
+
+            try {
+                updateSyncBadge('Saving...', false);
+                const studentDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'students', student.id);
+                await setDoc(studentDoc, {
+                    name: student.name,
+                    stars: student.stars,
+                    history: student.history
+                });
+                updateSyncBadge('Saved', true);
+            } catch (err) {
+                console.error('Error saving student record:', err);
+                updateSyncBadge('Saved on Device', true);
+            }
+        }
+
+        async function deletePersistedStudent(studentId) {
+            saveLocalFallback();
+            if (!db || !currentUser) return;
+
+            try {
+                updateSyncBadge('Saving...', false);
+                const studentDoc = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'students', studentId);
+                await deleteDoc(studentDoc);
+                updateSyncBadge('Saved', true);
+            } catch (err) {
+                console.error('Error deleting student record:', err);
+            }
+        }
+
+        function generateId() {
+            return 'stu_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 7);
+        }
+
+        function roundToQuarter(num) {
+            return Math.round(Math.max(0, num) * 4) / 4;
+        }
+
+        function formatStars(val) {
+            return Number.isInteger(val) ? val.toFixed(1) : val.toString();
+        }
+
+        function getInitials(name) {
+            const parts = name.trim().split(/\s+/);
+            if (parts.length === 1) return parts[0].substring(0, 2).toUpperCase();
+            return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+        }
+
+        function getFormattedDate() {
+            const now = new Date();
+            return now.toLocaleDateString(undefined, {
+                year: 'numeric',
+                month: 'short',
+                day: 'numeric'
+            });
+        }
+
+        function getWrittenStarPhrase(stars) {
+            if (stars === 0) return '0 stars';
+            const whole = Math.floor(stars);
+            const rem = Math.round((stars - whole) * 4);
+            const fracWords = {
+                0: '',
+                1: 'quarter star',
+                2: 'half star',
+                3: '3/4 star'
+            };
+
+            if (whole === 0) return fracWords[rem];
+            const wholeText = whole === 1 ? '1 full star' : whole + ' full stars';
+            return rem === 0 ? wholeText : wholeText + ' & ' + fracWords[rem];
+        }
+
+        function setAddMode(mode) {
+            const singleForm = document.getElementById('single-add-form');
+            const bulkForm = document.getElementById('bulk-add-form');
+            const tabSingle = document.getElementById('tab-single');
+            const tabBulk = document.getElementById('tab-bulk');
+
+            if (mode === 'single') {
+                singleForm.classList.remove('hidden');
+                bulkForm.classList.add('hidden');
+                tabSingle.className = 'px-2.5 py-1 rounded-lg bg-white text-slate-800 shadow-2xs transition cursor-pointer';
+                tabBulk.className = 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 transition cursor-pointer';
+            } else {
+                singleForm.classList.add('hidden');
+                bulkForm.classList.remove('hidden');
+                tabBulk.className = 'px-2.5 py-1 rounded-lg bg-white text-slate-800 shadow-2xs transition cursor-pointer';
+                tabSingle.className = 'px-2.5 py-1 rounded-lg text-slate-500 hover:text-slate-800 transition cursor-pointer';
+            }
+        }
+
+        function handleSingleAdd(e) {
+            e.preventDefault();
+            const input = document.getElementById('single-student-input');
+            const name = input.value.trim();
+            if (!name) return;
+
+            addStudentsByNames([name]);
+            input.value = '';
+            input.focus();
+        }
+
+        function handleBulkAdd(e) {
+            e.preventDefault();
+            const textarea = document.getElementById('bulk-student-input');
+            const names = textarea.value
+                .split(/[\n,]+/)
+                .map(n => n.trim())
+                .filter(n => n.length > 0);
+
+            if (names.length === 0) return;
+            addStudentsByNames(names);
+            textarea.value = '';
+        }
+
+        function addStudentsByNames(namesList) {
+            let addedCount = 0;
+
+            namesList.forEach(rawName => {
+                const exists = students.some(s => s.name.toLowerCase() === rawName.toLowerCase());
+                if (!exists) {
+                    const newStudent = {
+                        id: generateId(),
+                        name: rawName,
+                        stars: 0,
+                        history: []
+                    };
+                    students.push(newStudent);
+                    persistStudentRecord(newStudent);
+                    addedCount++;
+                }
+            });
+
+            if (addedCount > 0) {
+                renderAll();
+                showToast('Added ' + addedCount + ' name' + (addedCount > 1 ? 's' : '') + '. Saved!', 'success');
+            } else {
+                showToast('That name is already in the list.', 'info');
+            }
+        }
+
+        function selectStudent(id) {
+            selectedStudentId = id;
+            showStarButtons = false;
+            animateLastStar = false;
+            renderAll();
+        }
+
+        function revealStarOptions() {
+            showStarButtons = true;
+            renderActivePanel();
+        }
+
+        function giveStarToActive(amount, labelText) {
+            const student = students.find(s => s.id === selectedStudentId);
+            if (!student) return;
+
+            student.stars = roundToQuarter(student.stars + amount);
+            const entry = {
+                id: 'log_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 5),
+                date: getFormattedDate(),
+                label: labelText,
+                amount: amount
+            };
+            student.history.unshift(entry);
+            animateLastStar = true;
+
+            persistStudentRecord(student);
+            renderAll();
+            showToast('Gave ' + labelText + ' to ' + student.name + ' on ' + entry.date, 'star');
+        }
+
+        function deleteHistoryEntry(entryId) {
+            const student = students.find(s => s.id === selectedStudentId);
+            if (!student) return;
+
+            const idx = student.history.findIndex(h => h.id === entryId);
+            if (idx === -1) return;
+
+            const removed = student.history[idx];
+            student.history.splice(idx, 1);
+            student.stars = roundToQuarter(student.stars - removed.amount);
+
+            persistStudentRecord(student);
+            renderAll();
+            showToast('Removed ' + removed.label + ' entry.', 'info');
+        }
+
+        function removeSelectedStudent() {
+            const student = students.find(s => s.id === selectedStudentId);
+            if (!student) return;
+
+            const removedId = student.id;
+            const removedName = student.name;
+            students = students.filter(s => s.id !== removedId);
+            selectedStudentId = null;
+            showStarButtons = false;
+
+            deletePersistedStudent(removedId);
+            renderAll();
+            showToast('Removed ' + removedName + '.', 'info');
+        }
+
+        function buildQuarterStarSVG(fillFraction, uniquePrefix, isAnimating) {
+            const fill = Math.max(0, Math.min(1, fillFraction));
+            const percentage = Math.round(fill * 100);
+            const gradId = 'starGrad_' + uniquePrefix;
+            const animClass = isAnimating && fill > 0 ? 'animate-pop' : '';
+            const starPath = "M12 2.25l2.917 5.91 6.523.948-4.72 4.6 1.114 6.497L12 17.137l-5.834 3.068 1.114-6.497-4.72-4.6 6.523-.948L12 2.25z";
+
+            return '<svg class="w-7 h-7 sm:w-8 sm:h-8 star-svg ' + animClass + ' shrink-0" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
+                '<defs>' +
+                '<linearGradient id="' + gradId + '" x1="0%" y1="0%" x2="100%" y2="0%">' +
+                '<stop offset="' + percentage + '%" stop-color="#fbbf24" />' +
+                '<stop offset="' + percentage + '%" stop-color="#e2e8f0" />' +
+                '</linearGradient>' +
+                '</defs>' +
+                '<path d="' + starPath + '" fill="url(#' + gradId + ')" stroke="' + (fill > 0 ? '#d97706' : '#cbd5e1') + '" stroke-width="1.4" stroke-linejoin="round" />' +
+                '</svg>';
+        }
+
+        function renderStarVisuals(student, isAnimating) {
+            const score = student.stars;
+            const totalSlots = Math.min(10, Math.max(5, Math.ceil(score)));
+            let html = '';
+
+            for (let i = 0; i < totalSlots; i++) {
+                const slotFill = Math.max(0, Math.min(1, score - i));
+                const isLastEarned = isAnimating && slotFill > 0 && (score - i <= 1);
+                html += buildQuarterStarSVG(slotFill, student.id + '_' + i, isLastEarned);
+            }
+
+            if (score > 10) {
+                html += '<span class="ml-1 px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-bold">+' + formatStars(score - 10) + ' more</span>';
+            }
+            return html;
+        }
+
+        function renderAll() {
+            updateHeaderStats();
+            renderStudentList();
+            renderActivePanel();
+            animateLastStar = false;
+        }
+
+        function updateHeaderStats() {
+            document.getElementById('stat-students').textContent = students.length;
+            const total = students.reduce((sum, s) => sum + s.stars, 0);
+            document.getElementById('stat-total-stars').textContent = formatStars(roundToQuarter(total));
+        }
+
+        function renderStudentList() {
+            const listEl = document.getElementById('student-names-list');
+            const emptyEl = document.getElementById('empty-names-state');
+            const searchWrapper = document.getElementById('search-wrapper');
+            const searchInput = document.getElementById('search-input');
+            const countHint = document.getElementById('roster-count-hint');
+
+            countHint.textContent = students.length + ' ' + (students.length === 1 ? 'name' : 'names');
+            searchWrapper.classList.toggle('hidden', students.length < 4);
+
+            if (students.length === 0) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+
+            emptyEl.classList.add('hidden');
+            const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+            const sorted = [...students]
+                .filter(s => s.name.toLowerCase().includes(query))
+                .sort((a, b) => a.name.localeCompare(b.name));
+
+            if (sorted.length === 0) {
+                listEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">No matching student names.</p>';
+                return;
+            }
+
+            listEl.innerHTML = sorted.map(student => {
+                const isSelected = student.id === selectedStudentId;
+                const rowStyle = isSelected
+                    ? 'bg-pistachio-600 text-white border-pistachio-600 shadow-sm'
+                    : 'bg-pistachio-50/60 hover:bg-pistachio-100/80 text-slate-800 border-pistachio-200/80';
+                const subStyle = isSelected ? 'text-pistachio-100' : 'text-slate-500';
+                const badgeStyle = isSelected
+                    ? 'bg-white/20 text-white'
+                    : 'bg-white text-amber-800 border border-amber-200/80';
+
+                return '<button onclick="selectStudent('' + student.id + '')" class="w-full text-left px-4 py-3 rounded-2xl border transition flex items-center justify-between gap-3 cursor-pointer ' + rowStyle + '">' +
+                    '<div class="min-w-0">' +
+                    '<div class="font-display font-semibold text-base truncate">' + escapeHtml(student.name) + '</div>' +
+                    '<div class="text-xs ' + subStyle + ' truncate">' + getWrittenStarPhrase(student.stars) + '</div>' +
+                    '</div>' +
+                    '<div class="flex items-center gap-2 shrink-0">' +
+                    '<span class="px-2.5 py-1 rounded-xl text-xs font-bold ' + badgeStyle + '">' + formatStars(student.stars) + ' ★</span>' +
+                    '<i class="fa-solid fa-chevron-right text-xs ' + (isSelected ? 'text-white' : 'text-pistachio-500') + '"></i>' +
+                    '</div>' +
+                    '</button>';
+            }).join('');
+        }
+
+        function renderActivePanel() {
+            const noSelectionPanel = document.getElementById('no-selection-panel');
+            const activePanel = document.getElementById('active-student-panel');
+
+            const student = students.find(s => s.id === selectedStudentId);
+            if (!student) {
+                noSelectionPanel.classList.remove('hidden');
+                activePanel.classList.add('hidden');
+                return;
+            }
+
+            noSelectionPanel.classList.add('hidden');
+            activePanel.classList.remove('hidden');
+
+            document.getElementById('active-avatar').textContent = getInitials(student.name);
+            document.getElementById('active-student-name').textContent = student.name;
+            document.getElementById('active-student-summary').textContent =
+                student.stars === 0 ? '0 stars earned yet' : 'Total: ' + getWrittenStarPhrase(student.stars);
+            document.getElementById('active-stars-badge').textContent = formatStars(student.stars) + ' ★';
+            document.getElementById('active-stars-visual').innerHTML = renderStarVisuals(student, animateLastStar);
+
+            const optionsBox = document.getElementById('star-options-box');
+            const toggleBtn = document.getElementById('toggle-add-stars-btn');
+            if (showStarButtons) {
+                optionsBox.classList.remove('hidden');
+                toggleBtn.classList.add('ring-2', 'ring-pistachio-300');
+            } else {
+                optionsBox.classList.add('hidden');
+                toggleBtn.classList.remove('ring-2', 'ring-pistachio-300');
+            }
+
+            const historyList = document.getElementById('star-history-list');
+            const emptyHistory = document.getElementById('empty-history-state');
+            const historyBadge = document.getElementById('history-count-badge');
+
+            historyBadge.textContent = student.history.length + ' ' + (student.history.length === 1 ? 'entry' : 'entries');
+
+            if (student.history.length === 0) {
+                historyList.innerHTML = '';
+                emptyHistory.classList.remove('hidden');
+            } else {
+                emptyHistory.classList.add('hidden');
+                historyList.innerHTML = student.history.map(item =>
+                    '<div class="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-pistachio-50/70 border border-pistachio-200/70">' +
+                    '<div class="flex items-center gap-3">' +
+                    '<span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-star"></i></span>' +
+                    '<div>' +
+                    '<div class="text-sm font-bold text-slate-800 capitalize">' + escapeHtml(item.label) + '</div>' +
+                    '<div class="text-xs text-slate-500 flex items-center gap-1.5"><i class="fa-regular fa-calendar text-pistachio-600"></i><span>' + escapeHtml(item.date) + '</span></div>' +
+                    '</div>' +
+                    '</div>' +
+                    '<button onclick="deleteHistoryEntry('' + item.id + '')" title="Remove this star entry" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition cursor-pointer"><i class="fa-solid fa-xmark text-xs"></i></button>' +
+                    '</div>'
+                ).join('');
+            }
+        }
+
+        function exportCSV() {
+            if (students.length === 0) {
+                showToast('No student data to export.', 'info');
+                return;
+            }
+
+            const headers = ['Student Name', 'Total Stars', 'Star Breakdown', 'Date Log'];
+            const rows = [...students]
+                .sort((a, b) => a.name.localeCompare(b.name))
+                .map(s => {
+                    const logText = s.history.map(h => h.date + ': ' + h.label).join(' | ') || 'None';
+                    return '"' + s.name.replace(/"/g, '""') + '",' + formatStars(s.stars) + ',"' + getWrittenStarPhrase(s.stars) + '","' + logText.replace(/"/g, '""') + '"';
+                });
+
+            const csvContent = [headers.join(','), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'classroom_stars_' + new Date().toISOString().slice(0, 10) + '.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast('Exported star history CSV!', 'success');
+        }
+
+        function openResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeResetModal() {
+            const modal = document.getElementById('reset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function resetAllStars() {
+            students = students.map(s => {
+                const updated = { ...s, stars: 0, history: [] };
+                persistStudentRecord(updated);
+                return updated;
+            });
+            renderAll();
+            closeResetModal();
+            showToast('All stars and dates reset to 0.', 'info');
+        }
+
+        function clearEntireRoster() {
+            const oldIds = students.map(s => s.id);
+            students = [];
+            selectedStudentId = null;
+            showStarButtons = false;
+            oldIds.forEach(id => deletePersistedStudent(id));
+            renderAll();
+            closeResetModal();
+            showToast('All student names cleared.', 'info');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                star: 'bg-slate-900 text-white border-amber-400/50',
+                success: 'bg-pistachio-700 text-white border-pistachio-500/40',
+                info: 'bg-slate-800 text-slate-100 border-slate-700',
+                error: 'bg-rose-900 text-white border-rose-500/40'
+            };
+
+            const icons = {
+                star: '<i class="fa-solid fa-star text-amber-400"></i>',
+                success: '<i class="fa-solid fa-circle-check text-pistachio-200"></i>',
+                info: '<i class="fa-solid fa-circle-info text-pistachio-300"></i>',
+                error: '<i class="fa-solid fa-circle-exclamation text-rose-400"></i>'
+            };
+
+            toast.className = 'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ' + (styles[type] || styles.info);
+            toast.innerHTML = (icons[type] || icons.info) + '<span>' + escapeHtml(message) + '</span>';
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 2600);
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str;
+            return div.innerHTML;
+        }
+
+        window.setAddMode = setAddMode;
+        window.handleSingleAdd = handleSingleAdd;
+        window.handleBulkAdd = handleBulkAdd;
+        window.selectStudent = selectStudent;
+        window.revealStarOptions = revealStarOptions;
+        window.giveStarToActive = giveStarToActive;
+        window.deleteHistoryEntry = deleteHistoryEntry;
+        window.removeSelectedStudent = removeSelectedStudent;
+        window.renderStudentList = renderStudentList;
+        window.exportCSV = exportCSV;
+        window.openResetModal = openResetModal;
+        window.closeResetModal = closeResetModal;
+        window.resetAllStars = resetAllStars;
+        window.clearEntireRoster = clearEntireRoster;
+
+        window.addEventListener('DOMContentLoaded', () => {
+            initPersistence();
+        });
+    </script>
+</body>
+</html>
